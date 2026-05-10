@@ -1,40 +1,13 @@
 import json
 import os
 import numpy as np
-import faiss
-from sentence_transformers import SentenceTransformer
-import re
+import google.generativeai as genai
 
 class SHLCatalogKB:
-    def __init__(self, catalog_path="catalog.json", model_name='all-MiniLM-L6-v2'):
-        print(f"Initializing Knowledge Base with model {model_name}...")
-        self.model = SentenceTransformer(model_name)
-        with open(catalog_path, 'r') as f:
+    def __init__(self, catalog_path="catalog.json"):
+        with open(catalog_path, "r") as f:
             self.catalog = json.load(f)
         
-        self.index = None
-        self.embeddings = []
-        self._build_index()
-        print("Knowledge Base initialized.")
-
-    def _build_index(self):
-        """Create FAISS index from catalog data."""
-        texts = []
-        for item in self.catalog:
-            # Create a rich text string for each assessment
-            text = f"{item['name']}. {item.get('description', '')}. "
-            text += f"Types: {', '.join(item.get('keys', []))}. "
-            text += f"Test code: {item.get('test_type', '')}. "
-            text += f"Duration: {item.get('duration', '')}."
-            texts.append(text)
-        
-        # Encode all texts
-        self.embeddings = self.model.encode(texts, normalize_embeddings=True)
-        
-        # Create FAISS index
-        dimension = self.embeddings.shape[1]
-        self.index = faiss.IndexFlatIP(dimension) # Inner Product on normalized vectors = Cosine Similarity
-        self.index.add(self.embeddings.astype('float32'))
 
     def search(self, query: str, top_k: int = 10):
         """Perform hybrid search (Semantic + Keyword)."""
